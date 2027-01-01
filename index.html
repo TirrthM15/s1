@@ -56,7 +56,6 @@
         radial-gradient(circle at 16% 86%, rgba(186, 244, 228, 0.66) 0%, transparent 44%),
         radial-gradient(circle at 52% 48%, rgba(255, 242, 204, 0.52) 0%, transparent 50%),
         linear-gradient(135deg, #ffeaf2 0%, #fff4e4 32%, #f4ebff 68%, #ffeaf4 100%);
-      background-attachment: fixed;
     }
 
     body {
@@ -70,14 +69,6 @@
         max(14px, env(safe-area-inset-right))
         max(20px, env(safe-area-inset-bottom))
         max(14px, env(safe-area-inset-left));
-      animation: bgShift 14s ease-in-out infinite alternate;
-      background-size: 185% 185%;
-    }
-
-    @keyframes bgShift {
-      0% { background-position: 0% 18%; }
-      50% { background-position: 100% 58%; }
-      100% { background-position: 18% 100%; }
     }
 
     /* Delicate floating 3D pastel glass bubbles */
@@ -121,33 +112,32 @@
     .bokeh {
       position: fixed;
       border-radius: 50%;
-      filter: blur(42px);
-      opacity: 0.48;
+      opacity: 0.62;
       pointer-events: none;
       z-index: 0;
       animation: floatBokeh 16s ease-in-out infinite alternate;
     }
     .bokeh-1 {
-      width: clamp(180px, 30vw, 380px);
-      height: clamp(180px, 30vw, 380px);
-      background: #ffbed7;
-      top: -6%;
-      left: -8%;
+      width: clamp(220px, 36vw, 460px);
+      height: clamp(220px, 36vw, 460px);
+      background: radial-gradient(circle, rgba(255, 182, 214, 0.72) 0%, rgba(255, 182, 214, 0) 70%);
+      top: -8%;
+      left: -10%;
     }
     .bokeh-2 {
-      width: clamp(160px, 26vw, 340px);
-      height: clamp(160px, 26vw, 340px);
-      background: #ffe0a8;
-      bottom: -8%;
-      right: -6%;
+      width: clamp(200px, 32vw, 420px);
+      height: clamp(200px, 32vw, 420px);
+      background: radial-gradient(circle, rgba(255, 218, 160, 0.72) 0%, rgba(255, 218, 160, 0) 70%);
+      bottom: -10%;
+      right: -8%;
       animation-delay: -5s;
     }
     .bokeh-3 {
-      width: clamp(140px, 22vw, 280px);
-      height: clamp(140px, 22vw, 280px);
-      background: #dbc6ff;
-      top: 42%;
-      right: 6%;
+      width: clamp(180px, 28vw, 360px);
+      height: clamp(180px, 28vw, 360px);
+      background: radial-gradient(circle, rgba(214, 188, 255, 0.68) 0%, rgba(214, 188, 255, 0) 70%);
+      top: 40%;
+      right: 4%;
       animation-delay: -9s;
     }
     @keyframes floatBokeh {
@@ -258,8 +248,8 @@
     .scene.active { display: flex; }
 
     @keyframes sceneEnter {
-      0% { opacity: 0; transform: translateY(28px) scale(0.94); filter: blur(3px); }
-      100% { opacity: 1; transform: translateY(0) scale(1); filter: blur(0); }
+      0% { opacity: 0; transform: translateY(22px) scale(0.96); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
     }
     @keyframes popIn {
       0% { opacity: 0; transform: scale(0.84) translateY(8px); }
@@ -1166,6 +1156,58 @@
       .card { border-radius: 26px; }
       .btn { padding: 12px 22px; }
     }
+    /* Mobile / Touch 60fps Smooth Mode — keeps every color & animation crisp without GPU blur lag */
+    @media (hover: none), (pointer: coarse), (max-width: 768px) {
+      .card,
+      .progress-pill,
+      .pill-btn,
+      .summary-backdrop {
+        backdrop-filter: none !important;
+        -webkit-backdrop-filter: none !important;
+      }
+      .card {
+        background: linear-gradient(155deg, #fffdfd 0%, #fff4f8 58%, #ffedf5 100%);
+        transform: none !important;
+        will-change: auto;
+      }
+      .progress-pill,
+      .pill-btn {
+        background: rgba(255, 255, 255, 0.94);
+      }
+      .summary-backdrop {
+        background: rgba(94, 48, 68, 0.56);
+      }
+      .bokeh {
+        animation: none;
+      }
+      .gb-4, .gb-5 { display: none; }
+      .envelope-wrap::before,
+      .cat-stage::before {
+        filter: none;
+        animation: none;
+        opacity: 0.72;
+      }
+      .sticker {
+        filter: drop-shadow(0 6px 8px rgba(190, 90, 125, 0.22));
+        animation: stickerFloatLight 4.5s ease-in-out infinite;
+      }
+      .cat-svg {
+        filter: drop-shadow(0 10px 14px rgba(200, 110, 140, 0.2));
+      }
+      .envelope-box {
+        filter: drop-shadow(0 14px 20px rgba(204, 86, 130, 0.25));
+      }
+      .script-title {
+        animation: none;
+        filter: none;
+        text-shadow: none;
+      }
+    }
+    @keyframes stickerFloatLight {
+      0%, 100% { transform: translateY(0) rotate(var(--rot, 0deg)); }
+      50% { transform: translateY(-7px) rotate(calc(var(--rot, 0deg) + 5deg)); }
+    }
+
     @media (prefers-reduced-motion: reduce) {
       *, *::before, *::after {
         animation-duration: 0.01ms !important;
@@ -2078,8 +2120,11 @@
       const fCtx = fxCanvas.getContext('2d');
       let W = 0, H = 0;
 
+      const isLowPower = window.matchMedia && window.matchMedia('(hover: none), (pointer: coarse), (max-width: 768px)').matches;
+      const MAX_PARTICLES = isLowPower ? 75 : 220;
+
       function resizeCanvases() {
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
+        const dpr = isLowPower ? 1 : Math.min(window.devicePixelRatio || 1, 1.5);
         W = window.innerWidth;
         H = window.innerHeight;
         ambientCanvas.width = W * dpr;
@@ -2093,7 +2138,8 @@
       resizeCanvases();
 
       const PETAL_COLORS = ['#ffc1da', '#ffdce8', '#ffe1b5', '#dfc7ff', '#b9f0e0', '#ffb8d2'];
-      const petals = Array.from({ length: 36 }, (_, i) => {
+      const ambientCount = isLowPower ? 15 : 36;
+      const petals = Array.from({ length: ambientCount }, (_, i) => {
         const type = i % 5 === 0 ? 'heart' : (i % 3 === 0 ? 'sparkle' : 'petal');
         return {
           x: Math.random() * W,
@@ -2113,8 +2159,10 @@
       const FX_COLORS = ['#ff699f', '#ff9ec2', '#ffd15c', '#a98bff', '#6ee7c8', '#ffa17a', '#ffffff'];
 
       function spawnBurst(x, y, count = 22, heartRatio = 0.45, big = false) {
-        for (let i = 0; i < count; i++) {
-          const angle = (Math.PI * 2 * i) / count + (Math.random() - 0.5) * 0.4;
+        const actual = isLowPower ? Math.max(8, Math.round(count * 0.55)) : count;
+        for (let i = 0; i < actual; i++) {
+          if (particles.length >= MAX_PARTICLES) particles.shift();
+          const angle = (Math.PI * 2 * i) / actual + (Math.random() - 0.5) * 0.4;
           const speed = (big ? 2.6 : 1.7) + Math.random() * (big ? 5.8 : 3.8);
           particles.push({
             x, y,
@@ -2171,84 +2219,93 @@
       }
 
       function animateCanvas() {
-        aCtx.clearRect(0, 0, W, H);
-        for (const p of petals) {
-          p.sway += 0.018;
-          p.y += p.vy;
-          p.x += p.vx + Math.sin(p.sway) * 0.4;
-          p.rot += p.vrot;
-          if (p.y > H + 24) { p.y = -20; p.x = Math.random() * W; }
-          if (p.y < -28) { p.y = H + 20; p.x = Math.random() * W; }
-          if (p.x > W + 24) p.x = -20;
-          if (p.x < -24) p.x = W + 20;
+        if (!document.hidden) {
+          aCtx.clearRect(0, 0, W, H);
+          for (const p of petals) {
+            p.sway += 0.018;
+            p.y += p.vy;
+            p.x += p.vx + Math.sin(p.sway) * 0.4;
+            p.rot += p.vrot;
+            if (p.y > H + 24) { p.y = -20; p.x = Math.random() * W; }
+            if (p.y < -28) { p.y = H + 20; p.x = Math.random() * W; }
+            if (p.x > W + 24) p.x = -20;
+            if (p.x < -24) p.x = W + 20;
 
-          aCtx.save();
-          aCtx.translate(p.x, p.y);
-          aCtx.rotate(p.type === 'heart' ? Math.sin(p.sway) * 0.28 : p.rot);
-          aCtx.fillStyle = p.color;
-          if (p.type === 'petal') {
-            aCtx.globalAlpha = 0.74;
-            aCtx.beginPath();
-            aCtx.ellipse(0, 0, p.r, p.r * 0.58, 0, 0, Math.PI * 2);
-            aCtx.fill();
-          } else if (p.type === 'heart') {
-            aCtx.globalAlpha = 0.38 + 0.18 * Math.sin(p.sway * 1.6);
-            drawHeart(aCtx, p.r * 1.25);
-          } else {
-            aCtx.globalAlpha = 0.42 + 0.4 * Math.sin(p.sway * 2.2);
-            drawStar(aCtx, p.r * 0.92);
+            aCtx.save();
+            aCtx.translate(p.x, p.y);
+            aCtx.rotate(p.type === 'heart' ? Math.sin(p.sway) * 0.28 : p.rot);
+            aCtx.fillStyle = p.color;
+            if (p.type === 'petal') {
+              aCtx.globalAlpha = 0.74;
+              aCtx.beginPath();
+              aCtx.ellipse(0, 0, p.r, p.r * 0.58, 0, 0, Math.PI * 2);
+              aCtx.fill();
+            } else if (p.type === 'heart') {
+              aCtx.globalAlpha = 0.38 + 0.18 * Math.sin(p.sway * 1.6);
+              drawHeart(aCtx, p.r * 1.25);
+            } else {
+              aCtx.globalAlpha = 0.42 + 0.4 * Math.sin(p.sway * 2.2);
+              drawStar(aCtx, p.r * 0.92);
+            }
+            aCtx.restore();
           }
-          aCtx.restore();
+
+          if (particles.length > 0 || fxHadParticles) {
+            fCtx.clearRect(0, 0, W, H);
+            fxHadParticles = particles.length > 0;
+            for (let i = particles.length - 1; i >= 0; i--) {
+              const p = particles[i];
+              p.life -= p.decay;
+              if (p.life <= 0) { particles.splice(i, 1); continue; }
+              p.vy += p.gravity;
+              p.vx *= 0.985;
+              p.x += p.vx;
+              p.y += p.vy;
+              p.rot += p.vrot;
+
+              fCtx.save();
+              fCtx.translate(p.x, p.y);
+              fCtx.rotate(p.rot);
+              fCtx.globalAlpha = Math.max(0, p.life);
+              fCtx.fillStyle = p.color;
+              if (p.shape === 'heart') drawHeart(fCtx, p.size);
+              else if (p.shape === 'star') drawStar(fCtx, p.size);
+              else { fCtx.beginPath(); fCtx.arc(0, 0, p.size * 0.48, 0, Math.PI * 2); fCtx.fill(); }
+              fCtx.restore();
+            }
+          }
         }
-
-        fCtx.clearRect(0, 0, W, H);
-        for (let i = particles.length - 1; i >= 0; i--) {
-          const p = particles[i];
-          p.life -= p.decay;
-          if (p.life <= 0) { particles.splice(i, 1); continue; }
-          p.vy += p.gravity;
-          p.vx *= 0.985;
-          p.x += p.vx;
-          p.y += p.vy;
-          p.rot += p.vrot;
-
-          fCtx.save();
-          fCtx.translate(p.x, p.y);
-          fCtx.rotate(p.rot);
-          fCtx.globalAlpha = Math.max(0, p.life);
-          fCtx.fillStyle = p.color;
-          if (p.shape === 'heart') drawHeart(fCtx, p.size);
-          else if (p.shape === 'star') drawStar(fCtx, p.size);
-          else { fCtx.beginPath(); fCtx.arc(0, 0, p.size * 0.48, 0, Math.PI * 2); fCtx.fill(); }
-          fCtx.restore();
-        }
-
         requestAnimationFrame(animateCanvas);
       }
+      let fxHadParticles = false;
       requestAnimationFrame(animateCanvas);
 
-      /* Delicate pastel sparkle/heart cursor & touch trail */
-      let lastTrailTime = 0;
-      document.addEventListener('pointermove', (e) => {
-        const now = performance.now();
-        if (now - lastTrailTime < 46) return;
-        lastTrailTime = now;
-        if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-        particles.push({
-          x: e.clientX + (Math.random() - 0.5) * 10,
-          y: e.clientY + (Math.random() - 0.5) * 10,
-          vx: (Math.random() - 0.5) * 0.9,
-          vy: -0.6 - Math.random() * 0.9,
-          size: 4 + Math.random() * 4.5,
-          life: 0.95,
-          decay: 0.028 + Math.random() * 0.015,
-          gravity: 0.015,
-          rot: Math.random() * Math.PI * 2,
-          vrot: (Math.random() - 0.5) * 0.08,
-          color: ['#ff6fa6', '#ffd15c', '#c39bff', '#ff9ec2', '#7be8cb'][Math.floor(Math.random() * 5)],
-          shape: Math.random() > 0.42 ? 'star' : 'heart'
-        });
-      }, { passive: true });
+      /* Delicate pastel sparkle/heart cursor trail (desktop mouse only so mobile stays 60fps!) */
+      if (!isLowPower) {
+        let lastTrailTime = 0;
+        document.addEventListener('pointermove', (e) => {
+          if (e.pointerType !== 'mouse') return;
+          const now = performance.now();
+          if (now - lastTrailTime < 46) return;
+          lastTrailTime = now;
+          if (window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+          if (particles.length >= MAX_PARTICLES) particles.shift();
+          particles.push({
+            x: e.clientX + (Math.random() - 0.5) * 10,
+            y: e.clientY + (Math.random() - 0.5) * 10,
+            vx: (Math.random() - 0.5) * 0.9,
+            vy: -0.6 - Math.random() * 0.9,
+            size: 4 + Math.random() * 4.5,
+            life: 0.95,
+            decay: 0.028 + Math.random() * 0.015,
+            gravity: 0.015,
+            rot: Math.random() * Math.PI * 2,
+            vrot: (Math.random() - 0.5) * 0.08,
+            color: ['#ff6fa6', '#ffd15c', '#c39bff', '#ff9ec2', '#7be8cb'][Math.floor(Math.random() * 5)],
+            shape: Math.random() > 0.42 ? 'star' : 'heart'
+          });
+        }, { passive: true });
+      }
 
       let currentScene = 0;
       document.addEventListener('pointerdown', (e) => {
@@ -2656,9 +2713,9 @@
         goToScene(0);
       });
 
-      /* Soft 3D Card Tilt Parallax (mouse follow + gentle mobile float) */
+      /* Soft 3D Card Tilt Parallax (desktop mouse only — mobile stays ultra-smooth 60fps!) */
       const prefersReduced = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-      if (!prefersReduced) {
+      if (!prefersReduced && !isLowPower) {
         const tiltCards = document.querySelectorAll('.card');
         let pointerActive = false;
 
